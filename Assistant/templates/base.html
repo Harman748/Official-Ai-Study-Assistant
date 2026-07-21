@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Study Assistant</title>
+    <meta
+      name="description"
+      content="Study smarter with AI-powered flashcards, quizzes, and score tracking for every topic."
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
+    />
+    <style>
+      /* =================== DESIGN TOKENS =================== */
+      :root {
+        --bg: #020617;
+        --panel: #0f172a;
+        --panel-2: #111827;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --accent: #60a5fa;
+        --accent-2: #818cf8;
+        --accent-3: #a78bfa;
+        --success: #34d399;
+        --border: rgba(148, 163, 184, 0.15);
+        --glow: rgba(96, 165, 250, 0.3);
+        --perspective: 1200px;
+        --anim-fast: 0.2s;
+        --anim-mid: 0.45s;
+        --anim-slow: 0.75s;
+      }
+
+      /* =================== RESET & BASE =================== */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        font-family: "Inter", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        overflow-x: hidden;
+        position: relative;
+      }
+
+      /* =================== THREE.JS CANVAS =================== */
+      #bg-canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 0;
+        pointer-events: none;
+      }
+
+      /* =================== CURSOR GLOW =================== */
+      #cursor-glow {
+        position: fixed;
+        width: 400px;
+        height: 400px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(96, 165, 250, 0.07) 0%,
+          transparent 70%
+        );
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        z-index: 1;
+        transition: opacity 0.3s ease;
+      }
+
+      /* =================== PAGE WRAPPER =================== */
+      .main-wrapper {
+        position: relative;
+        z-index: 2;
+      }
+
+      /* =================== NAVBAR =================== */
+      .navbar {
+        background: rgba(2, 6, 23, 0.85) !important;
+        border-bottom: 1px solid var(--border);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        transition: background 0.3s ease;
+      }
+
+      .navbar-brand {
+        font-family: "Space Grotesk", sans-serif;
+        font-weight: 700;
+        font-size: 1.15rem;
+        letter-spacing: -0.3px;
+        color: var(--text) !important;
+        position: relative;
+      }
+
+      .navbar-brand .brand-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        border-radius: 8px;
+        margin-right: 8px;
+        animation: glowPulse 3s ease-in-out infinite;
+        box-shadow: 0 0 16px rgba(96, 165, 250, 0.4);
+      }
+
+      .nav-link {
+        font-weight: 500;
+        letter-spacing: 0.2px;
+        color: var(--muted) !important;
+        position: relative;
+        padding: 0.5rem 0.85rem !important;
+        transition: color var(--anim-fast) ease;
+      }
+
+      .nav-link::after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        width: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        border-radius: 999px;
+        transform: translateX(-50%);
+        transition: width var(--anim-mid) cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      .nav-link:hover {
+        color: var(--accent) !important;
+      }
+
+      .nav-link:hover::after {
+        width: 70%;
+      }
+
+      /* =================== CARD =================== */
+      .card {
+        border: 1px solid var(--border);
+        border-radius: 1.25rem;
+        background: linear-gradient(
+          145deg,
+          rgba(15, 23, 42, 0.9),
+          rgba(17, 24, 39, 0.85)
+        );
+        backdrop-filter: blur(12px);
+        box-shadow:
+          0 8px 32px rgba(0, 0, 0, 0.35),
+          inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        transition:
+          transform var(--anim-mid) cubic-bezier(0.4, 0, 0.2, 1),
+          box-shadow var(--anim-mid) cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: linear-gradient(
+          135deg,
+          rgba(96, 165, 250, 0.04) 0%,
+          transparent 60%
+        );
+        pointer-events: none;
+      }
+
+      .card:hover {
+        transform: translateY(-5px) translateZ(0);
+        box-shadow:
+          0 20px 50px rgba(0, 0, 0, 0.5),
+          0 0 30px rgba(96, 165, 250, 0.08);
+      }
+
+      /* =================== BUTTONS =================== */
+      .btn {
+        border-radius: 999px;
+        padding: 0.6rem 1.4rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+        letter-spacing: 0.3px;
+        transition:
+          transform var(--anim-fast) ease,
+          box-shadow var(--anim-fast) ease,
+          background var(--anim-fast) ease;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .btn::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 60%;
+        height: 100%;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(255, 255, 255, 0.18),
+          transparent
+        );
+        transform: skewX(-20deg);
+        transition: left 0.55s ease;
+      }
+
+      .btn:hover::after {
+        left: 160%;
+      }
+
+      .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(96, 165, 250, 0.25);
+      }
+
+      .btn:active {
+        transform: translateY(0) scale(0.97);
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #2563eb, #4f46e5);
+        border: none;
+        box-shadow: 0 4px 16px rgba(37, 99, 235, 0.3);
+      }
+
+      .btn-primary:hover {
+        background: linear-gradient(135deg, #3b82f6, #6366f1);
+      }
+
+      .btn-success {
+        background: linear-gradient(135deg, #059669, #10b981);
+        border: none;
+        box-shadow: 0 4px 16px rgba(5, 150, 105, 0.3);
+      }
+
+      .btn-outline-primary {
+        border: 1px solid rgba(96, 165, 250, 0.4);
+        color: var(--accent);
+        background: rgba(96, 165, 250, 0.06);
+      }
+
+      .btn-outline-primary:hover {
+        background: rgba(96, 165, 250, 0.15);
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      .btn-outline-success {
+        border: 1px solid rgba(52, 211, 153, 0.4);
+        color: var(--success);
+        background: rgba(52, 211, 153, 0.06);
+      }
+
+      .btn-outline-success:hover {
+        background: rgba(52, 211, 153, 0.15);
+        border-color: var(--success);
+        color: var(--success);
+      }
+
+      .btn-outline-light {
+        border: 1px solid var(--border);
+        color: var(--muted);
+        background: rgba(255, 255, 255, 0.04);
+      }
+
+      .btn-outline-light:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text);
+      }
+
+      /* =================== HERO PANEL =================== */
+      .hero-panel {
+        background: linear-gradient(
+          135deg,
+          #1e3a8a 0%,
+          #312e81 50%,
+          #4c1d95 100%
+        );
+        color: white;
+        border-radius: 1.5rem;
+        box-shadow:
+          0 24px 60px rgba(30, 58, 138, 0.4),
+          inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        position: relative;
+        overflow: hidden;
+        transform-style: preserve-3d;
+      }
+
+      .hero-panel::before {
+        content: "";
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(
+          ellipse at center,
+          rgba(255, 255, 255, 0.06) 0%,
+          transparent 60%
+        );
+        animation: rotateSlow 20s linear infinite;
+      }
+
+      .hero-panel::after {
+        content: "";
+        position: absolute;
+        bottom: -30%;
+        right: -10%;
+        width: 400px;
+        height: 400px;
+        background: radial-gradient(
+          circle,
+          rgba(139, 92, 246, 0.25) 0%,
+          transparent 70%
+        );
+        border-radius: 50%;
+        pointer-events: none;
+      }
+
+      /* =================== SOFT PILL =================== */
+      .soft-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.35rem 0.85rem;
+        border-radius: 999px;
+        background: rgba(96, 165, 250, 0.12);
+        color: var(--accent);
+        font-size: 0.8rem;
+        font-weight: 600;
+        border: 1px solid rgba(96, 165, 250, 0.25);
+        letter-spacing: 0.4px;
+        animation: floatY 4s ease-in-out infinite;
+      }
+
+      .hero-panel .soft-pill {
+        background: rgba(255, 255, 255, 0.15);
+        color: #dbeafe;
+        border-color: rgba(255, 255, 255, 0.2);
+      }
+
+      /* =================== LIST GROUP =================== */
+      .list-group-item {
+        border-radius: 0.85rem !important;
+        margin-bottom: 0.65rem;
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--text);
+        border: 1px solid var(--border) !important;
+        transition:
+          background var(--anim-fast) ease,
+          transform var(--anim-mid) cubic-bezier(0.4, 0, 0.2, 1),
+          box-shadow var(--anim-mid) ease;
+      }
+
+      .list-group-item:hover {
+        background: rgba(96, 165, 250, 0.06);
+        transform: translateX(4px) translateZ(0);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+      }
+
+      .list-group-flush .list-group-item:first-child {
+        border-top-left-radius: 0.85rem !important;
+        border-top-right-radius: 0.85rem !important;
+      }
+
+      /* =================== FORMS =================== */
+      .form-control,
+      .form-select {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border);
+        color: var(--text);
+        border-radius: 0.75rem;
+        padding: 0.75rem 1rem;
+        transition:
+          border-color var(--anim-fast) ease,
+          box-shadow var(--anim-fast) ease,
+          background var(--anim-fast) ease;
+      }
+
+      .form-control::placeholder {
+        color: #4b5563;
+      }
+
+      .form-control:focus,
+      .form-select:focus {
+        background: rgba(96, 165, 250, 0.06);
+        color: var(--text);
+        border-color: var(--accent);
+        box-shadow:
+          0 0 0 3px rgba(96, 165, 250, 0.18),
+          0 0 20px rgba(96, 165, 250, 0.1);
+        outline: none;
+      }
+
+      .form-label {
+        font-weight: 500;
+        color: var(--muted);
+        font-size: 0.875rem;
+        margin-bottom: 0.4rem;
+      }
+
+      /* =================== QUIZ PROGRESS =================== */
+      .quiz-progress {
+        height: 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.07);
+        overflow: hidden;
+      }
+
+      .quiz-progress-bar {
+        background: linear-gradient(
+          90deg,
+          var(--accent),
+          var(--accent-2),
+          var(--accent-3)
+        );
+        background-size: 200% 100%;
+        border-radius: 999px;
+        transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        animation: shimmerBar 2s linear infinite;
+      }
+
+      /* =================== TYPOGRAPHY =================== */
+      .text-muted {
+        color: var(--muted) !important;
+      }
+      h1,
+      h2,
+      h3,
+      h4,
+      h5 {
+        font-family: "Space Grotesk", sans-serif;
+        font-weight: 700;
+      }
+
+      /* =================== PAGE SHELL =================== */
+      .page-shell {
+        animation: fadeInUp 0.6s cubic-bezier(0.4, 0, 0.2, 1) both;
+      }
+
+      /* =================== REVEAL ON SCROLL =================== */
+      .reveal {
+        opacity: 0;
+        transform: translateY(24px);
+        transition:
+          opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1),
+          transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      .reveal.visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      /* Stagger delays */
+      .delay-1 {
+        animation-delay: 0.1s;
+        transition-delay: 0.1s;
+      }
+      .delay-2 {
+        animation-delay: 0.2s;
+        transition-delay: 0.2s;
+      }
+      .delay-3 {
+        animation-delay: 0.3s;
+        transition-delay: 0.3s;
+      }
+      .delay-4 {
+        animation-delay: 0.4s;
+        transition-delay: 0.4s;
+      }
+      .delay-5 {
+        animation-delay: 0.5s;
+        transition-delay: 0.5s;
+      }
+
+      /* =================== GLASS MORPHISM =================== */
+      .glass {
+        background: rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(148, 163, 184, 0.12);
+        border-radius: 1.25rem;
+      }
+
+      /* =================== ANIMATED BORDER GRADIENT =================== */
+      .border-gradient {
+        position: relative;
+      }
+
+      .border-gradient::before {
+        content: "";
+        position: absolute;
+        inset: -1px;
+        border-radius: inherit;
+        padding: 1px;
+        background: linear-gradient(
+          135deg,
+          var(--accent),
+          var(--accent-2),
+          var(--accent-3),
+          var(--accent)
+        );
+        background-size: 300% 300%;
+        -webkit-mask:
+          linear-gradient(#fff 0 0) content-box,
+          linear-gradient(#fff 0 0);
+        -webkit-mask-composite: destination-out;
+        mask-composite: exclude;
+        animation: borderRotate 4s linear infinite;
+        pointer-events: none;
+      }
+
+      /* =================== GLOBAL KEYFRAMES =================== */
+      @keyframes fadeInUp {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes fadeInLeft {
+        from {
+          opacity: 0;
+          transform: translateX(-20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+
+      @keyframes popIn {
+        0% {
+          opacity: 0;
+          transform: scale(0.8) translateY(10px);
+        }
+        70% {
+          transform: scale(1.04);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1) translateY(0);
+        }
+      }
+
+      @keyframes floatY {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-5px);
+        }
+      }
+
+      @keyframes glowPulse {
+        0%,
+        100% {
+          box-shadow: 0 0 16px rgba(96, 165, 250, 0.4);
+        }
+        50% {
+          box-shadow:
+            0 0 28px rgba(96, 165, 250, 0.7),
+            0 0 48px rgba(129, 140, 248, 0.3);
+        }
+      }
+
+      @keyframes rotateSlow {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes shimmerBar {
+        0% {
+          background-position: 0% 50%;
+        }
+        100% {
+          background-position: 200% 50%;
+        }
+      }
+
+      @keyframes borderRotate {
+        0% {
+          background-position: 0% 50%;
+        }
+        100% {
+          background-position: 300% 50%;
+        }
+      }
+
+      @keyframes bounceIn {
+        0% {
+          opacity: 0;
+          transform: scale(0.3);
+        }
+        50% {
+          opacity: 1;
+          transform: scale(1.05);
+        }
+        70% {
+          transform: scale(0.95);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      @keyframes slideDown {
+        from {
+          opacity: 0;
+          transform: translateY(-12px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes countUp {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Particle Canvas -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Cursor Glow -->
+    <div id="cursor-glow"></div>
+
+    <div class="main-wrapper">
+      <!-- Navbar -->
+      <nav class="navbar navbar-expand-lg navbar-dark sticky-top" id="main-nav">
+        <div class="container">
+          <a
+            class="navbar-brand d-flex align-items-center"
+            href="{% url 'home' %}"
+          >
+            <span class="brand-icon">
+              <i
+                class="bi bi-mortarboard-fill text-white"
+                style="font-size: 0.9rem"
+              ></i>
+            </span>
+            AI Study Assistant
+          </a>
+          <div class="navbar-nav ms-auto d-flex flex-row gap-1">
+              {% if user.is_authenticated %}
+            <a class="nav-link" href="{% url 'topic_search' %}">
+              <i class="bi bi-search me-1"></i>Topic Search
+            </a>
+            <a class="nav-link" href="{% url 'dashboard' %}">
+              <i class="bi bi-speedometer2 me-1"></i>Dashboard
+            </a>
+            <form method="post" action="{% url 'logout' %}" class="d-inline">
+              {% csrf_token %}
+              <button
+                type="submit"
+                class="nav-link btn btn-link p-0 m-0 align-baseline"
+                style="text-decoration: none"
+              >
+                <i class="bi bi-box-arrow-right me-1"></i>Logout
+              </button>
+            </form>
+            {% else %}
+            <a class="nav-link" href="{% url 'login' %}">
+              <i class="bi bi-box-arrow-in-right me-1"></i>Login
+            </a>
+            <a class="nav-link" href="{% url 'signup' %}">
+              <i class="bi bi-person-plus me-1"></i>Signup
+            </a>
+            {% endif %}
+          </div>
+        </div>
+      </nav>
+
+      <div class="container py-4">
+        <div class="page-shell">{% block content %}{% endblock %}</div>
+      </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Three.js Particle Background -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+    <script>
+      (function () {
+        const canvas = document.getElementById("bg-canvas");
+        const renderer = new THREE.WebGLRenderer({
+          canvas,
+          antialias: true,
+          alpha: true,
+        });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setClearColor(0x000000, 0);
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(
+          60,
+          window.innerWidth / window.innerHeight,
+          0.1,
+          1000,
+        );
+        camera.position.z = 80;
+
+        // Particles
+        const count = 900;
+        const positions = new Float32Array(count * 3);
+        const colors = new Float32Array(count * 3);
+        const palette = [
+          new THREE.Color(0x60a5fa),
+          new THREE.Color(0x818cf8),
+          new THREE.Color(0xa78bfa),
+          new THREE.Color(0x34d399),
+        ];
+
+        for (let i = 0; i < count; i++) {
+          positions[i * 3] = (Math.random() - 0.5) * 200;
+          positions[i * 3 + 1] = (Math.random() - 0.5) * 200;
+          positions[i * 3 + 2] = (Math.random() - 0.5) * 120;
+          const c = palette[Math.floor(Math.random() * palette.length)];
+          colors[i * 3] = c.r;
+          colors[i * 3 + 1] = c.g;
+          colors[i * 3 + 2] = c.b;
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+
+        const mat = new THREE.PointsMaterial({
+          size: 0.55,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.65,
+          sizeAttenuation: true,
+        });
+
+        const points = new THREE.Points(geo, mat);
+        scene.add(points);
+
+        // Connection lines (mesh)
+        const lineMat = new THREE.LineBasicMaterial({
+          color: 0x3b82f6,
+          transparent: true,
+          opacity: 0.08,
+        });
+        const linePositions = [];
+        const maxDist = 22;
+        const pos = geo.attributes.position.array;
+        for (let i = 0; i < count; i++) {
+          for (let j = i + 1; j < count; j++) {
+            const dx = pos[i * 3] - pos[j * 3];
+            const dy = pos[i * 3 + 1] - pos[j * 3 + 1];
+            const dz = pos[i * 3 + 2] - pos[j * 3 + 2];
+            if (Math.sqrt(dx * dx + dy * dy + dz * dz) < maxDist) {
+              linePositions.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+              linePositions.push(pos[j * 3], pos[j * 3 + 1], pos[j * 3 + 2]);
+            }
+          }
+        }
+        const lineGeo = new THREE.BufferGeometry();
+        lineGeo.setAttribute(
+          "position",
+          new THREE.BufferAttribute(new Float32Array(linePositions), 3),
+        );
+        const lines = new THREE.LineSegments(lineGeo, lineMat);
+        scene.add(lines);
+
+        let mouseX = 0,
+          mouseY = 0;
+        document.addEventListener("mousemove", (e) => {
+          mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+          mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+        });
+
+        window.addEventListener("resize", () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        let t = 0;
+        function animate() {
+          requestAnimationFrame(animate);
+          t += 0.0006;
+          points.rotation.y = t + mouseX * 0.12;
+          points.rotation.x = mouseY * 0.08;
+          lines.rotation.y = t + mouseX * 0.12;
+          lines.rotation.x = mouseY * 0.08;
+          mat.opacity = 0.45 + Math.sin(t * 2) * 0.1;
+          renderer.render(scene, camera);
+        }
+        animate();
+      })();
+    </script>
+
+    <!-- Cursor Glow -->
+    <script>
+      (function () {
+        const glow = document.getElementById("cursor-glow");
+        let cx = -500,
+          cy = -500;
+        document.addEventListener("mousemove", (e) => {
+          cx = e.clientX;
+          cy = e.clientY;
+          glow.style.left = cx + "px";
+          glow.style.top = cy + "px";
+        });
+      })();
+    </script>
+
+    <!-- Scroll Reveal -->
+    <script>
+      (function () {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add("visible");
+                observer.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.12 },
+        );
+
+        document
+          .querySelectorAll(".reveal")
+          .forEach((el) => observer.observe(el));
+      })();
+    </script>
+
+    {% block extra_js %}{% endblock %}
+  </body>
+</html>

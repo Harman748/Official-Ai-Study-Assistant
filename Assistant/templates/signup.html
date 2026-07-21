@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="auth-card card p-4 p-lg-5" id="signup-card">
+
+            <!-- Glow icon -->
+            <div class="auth-icon-wrap text-center mb-4">
+                <div class="auth-icon" style="background: linear-gradient(135deg, #7c3aed, #4f46e5);">
+                    <i class="bi bi-person-plus-fill"></i>
+                </div>
+                <div class="auth-icon-ring"></div>
+            </div>
+
+            <h2 class="card-title mb-1 fw-bold text-center reveal">Create an account</h2>
+            <p class="text-muted text-center mb-4 reveal delay-1">Join and start learning smarter today.</p>
+
+            <form method="post" id="signup-form">
+                {% csrf_token %}
+                <div class="reveal delay-1">{{ form.as_p }}</div>
+                <div class="reveal delay-2">
+                    <button class="btn btn-primary w-100 mt-3 auth-submit-btn" type="submit">
+                        <i class="bi bi-person-check-fill me-2"></i>Create Account
+                    </button>
+                </div>
+            </form>
+
+            <p class="text-center text-muted mt-4 mb-0 reveal delay-3" style="font-size:0.88rem;">
+                Already have an account?
+                <a href="{% url 'login' %}" style="color:var(--accent); font-weight:600; text-decoration:none;">
+                    Sign in →
+                </a>
+            </p>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Auth card with 3D tilt support */
+.auth-card {
+    animation: popIn 0.65s cubic-bezier(.4,0,.2,1) both;
+    transform-style: preserve-3d;
+    will-change: transform;
+    background: linear-gradient(145deg, rgba(13,20,40,0.97), rgba(15,23,42,0.94)) !important;
+    border: 1px solid rgba(167,139,250,0.18) !important;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 40px rgba(139,92,246,0.07) !important;
+}
+
+/* Glowing icon */
+.auth-icon-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 80px;
+}
+
+.auth-icon {
+    position: relative;
+    z-index: 1;
+    width: 64px; height: 64px;
+    border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.75rem;
+    color: white;
+    box-shadow: 0 8px 24px rgba(124,58,237,0.4);
+    animation: glowPulse 3s ease-in-out infinite;
+}
+
+.auth-icon-ring {
+    position: absolute;
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    border: 1px solid rgba(167,139,250,0.35);
+    animation: aiRingPulse 2.2s ease-out infinite 0.5s;
+}
+
+@keyframes aiRingPulse {
+    0%   { transform: scale(0.8); opacity: 1; }
+    100% { transform: scale(1.8); opacity: 0; }
+}
+
+/* Form fields override for auth */
+.auth-card p { margin-bottom: 1rem !important; }
+
+.auth-card input[type="text"],
+.auth-card input[type="password"],
+.auth-card input[type="email"] {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(148,163,184,0.15);
+    color: var(--text);
+    border-radius: 0.75rem;
+    padding: 0.75rem 1rem;
+    width: 100%;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    font-family: 'Inter', sans-serif;
+}
+
+.auth-card input:focus {
+    background: rgba(167,139,250,0.06);
+    border-color: var(--accent-3);
+    box-shadow: 0 0 0 3px rgba(167,139,250,0.18), 0 0 20px rgba(167,139,250,0.08);
+    outline: none;
+    color: var(--text);
+}
+
+.auth-card label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+}
+
+/* help text & error list */
+.auth-card ul { padding-left: 1rem; font-size: 0.82rem; color: #f87171; }
+.auth-card .helptext { font-size: 0.78rem; color: #64748b; margin-top: 0.25rem; display: block; }
+
+/* Submit button */
+.auth-submit-btn {
+    height: 50px;
+    font-size: 0.95rem;
+    border-radius: 0.875rem !important;
+    background: linear-gradient(135deg, #7c3aed, #4f46e5) !important;
+    border: none !important;
+    box-shadow: 0 4px 16px rgba(124,58,237,0.35) !important;
+}
+
+.auth-submit-btn:hover {
+    background: linear-gradient(135deg, #8b5cf6, #6366f1) !important;
+    box-shadow: 0 8px 24px rgba(124,58,237,0.45) !important;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* 3D tilt effect */
+(function () {
+    const card = document.getElementById('signup-card');
+    if (!card) return;
+
+    card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const cx   = rect.left + rect.width / 2;
+        const cy   = rect.top  + rect.height / 2;
+        const dx   = (e.clientX - cx) / rect.width;
+        const dy   = (e.clientY - cy) / rect.height;
+        card.style.transition = 'transform 0.08s ease';
+        card.style.transform  = `perspective(900px) rotateY(${dx * 10}deg) rotateX(${-dy * 7}deg) scale(1.01)`;
+    });
+
+    card.addEventListener('mouseleave', () => {
+        card.style.transition = 'transform 0.5s cubic-bezier(.4,0,.2,1)';
+        card.style.transform  = 'perspective(900px) rotateY(0) rotateX(0) scale(1)';
+    });
+})();
+
+/* Scroll reveal */
+(function () {
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+            if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); }
+        });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+})();
+</script>
+{% endblock %}

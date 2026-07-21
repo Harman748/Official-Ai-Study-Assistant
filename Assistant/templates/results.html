@@ -1,0 +1,364 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+
+        <!-- Score Card -->
+        <div class="results-card card p-4 p-lg-5 text-center mb-4" id="results-card">
+            <!-- Top badge -->
+            <span class="soft-pill mx-auto mb-3">
+                <i class="bi bi-bar-chart-line me-2"></i>Quiz Results
+            </span>
+            <span class="soft-pill mx-auto mb-3 ms-2" style="background:rgba(129,140,248,0.12);color:#818cf8;border-color:rgba(129,140,248,0.25);">
+                <i class="bi bi-robot me-2"></i>AI Semantic Evaluation
+            </span>
+
+            <!-- Animated SVG Score Ring -->
+            <div class="score-ring-wrap mx-auto my-4">
+                <svg class="big-ring" viewBox="0 0 120 120">
+                    <defs>
+                        <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            {% if latest_score %}
+                                {% if latest_score.score >= 70 %}
+                                <stop offset="0%" style="stop-color:#34d399"/>
+                                <stop offset="100%" style="stop-color:#10b981"/>
+                                {% elif latest_score.score >= 40 %}
+                                <stop offset="0%" style="stop-color:#fbbf24"/>
+                                <stop offset="100%" style="stop-color:#f59e0b"/>
+                                {% else %}
+                                <stop offset="0%" style="stop-color:#f87171"/>
+                                <stop offset="100%" style="stop-color:#ef4444"/>
+                                {% endif %}
+                            {% else %}
+                                <stop offset="0%" style="stop-color:#60a5fa"/>
+                                <stop offset="100%" style="stop-color:#818cf8"/>
+                            {% endif %}
+                        </linearGradient>
+                    </defs>
+                    <circle class="big-ring-bg" cx="60" cy="60" r="50"/>
+                    <circle class="big-ring-fill" cx="60" cy="60" r="50"
+                        data-pct="{{ latest_score.score|default:0 }}"
+                        stroke="url(#ringGrad)"/>
+                </svg>
+                <div class="big-ring-center">
+                    <div class="big-score" id="score-counter" data-target="{{ latest_score.score|default:0 }}">0</div>
+                    <div class="big-score-label">Score</div>
+                </div>
+            </div>
+
+            <h2 class="fw-bold mb-1">Quiz Complete!</h2>
+            <h5 class="text-muted mb-3">{{ topic.name }}</h5>
+
+            {% if latest_score %}
+            <div class="result-feedback mb-4">
+                {% if latest_score.score >= 90 %}
+                    <span class="feedback-badge feedback-excellent">
+                        <i class="bi bi-trophy-fill me-2"></i>Outstanding! You nailed it!
+                    </span>
+                {% elif latest_score.score >= 70 %}
+                    <span class="feedback-badge feedback-good">
+                        <i class="bi bi-star-fill me-2"></i>Great job! Keep it up!
+                    </span>
+                {% elif latest_score.score >= 40 %}
+                    <span class="feedback-badge feedback-okay">
+                        <i class="bi bi-emoji-smile me-2"></i>Good effort! Review weak topics below.
+                    </span>
+                {% else %}
+                    <span class="feedback-badge feedback-low">
+                        <i class="bi bi-book me-2"></i>Keep studying — review the weak areas below!
+                    </span>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <!-- Action buttons -->
+            <div class="d-flex gap-3 justify-content-center flex-wrap">
+                <a class="btn btn-primary" href="{% url 'dashboard' %}">
+                    <i class="bi bi-house-door me-2"></i>Dashboard
+                </a>
+                <a class="btn btn-outline-primary" href="{% url 'quiz' topic.id %}">
+                    <i class="bi bi-arrow-repeat me-2"></i>Retry Quiz
+                </a>
+                <a class="btn btn-outline-success" href="{% url 'flashcards' topic.id %}">
+                    <i class="bi bi-card-list me-2"></i>Review Flashcards
+                </a>
+            </div>
+        </div>
+
+        <!-- ──── Strong vs Weak Analysis ──── -->
+        {% if strong_items or weak_items %}
+        <div class="row g-4 mt-1">
+
+            <!-- Strong Subtopics -->
+            {% if strong_items %}
+            <div class="col-lg-6 reveal">
+                <div class="analysis-card card p-4 h-100 strong-card">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <div class="analysis-icon" style="background:rgba(52,211,153,0.12);color:#34d399;">
+                            <i class="bi bi-check-circle-fill"></i>
+                        </div>
+                        <div>
+                            <h5 class="mb-0 fw-bold" style="color:#34d399;">Strong Topics</h5>
+                            <small class="text-muted">{{ strong_items|length }} correct</small>
+                        </div>
+                    </div>
+                    <div class="subtopic-list">
+                        {% for item in strong_items %}
+                        <div class="subtopic-item strong-item reveal" style="transition-delay: {{ forloop.counter0 }}0ms;">
+                            <div class="subtopic-badge strong-badge">
+                                <i class="bi bi-check-lg me-1"></i>{{ item.subtopic }}
+                            </div>
+                            <div class="subtopic-q">{{ item.question }}</div>
+                            <div class="subtopic-a correct-a">
+                                <i class="bi bi-lightbulb me-1"></i>{{ item.correct_answer }}
+                            </div>
+                            {% if item.ai_feedback %}
+                            <div class="ai-feedback-note ai-correct-note">
+                                <i class="bi bi-robot me-1"></i>{{ item.ai_feedback }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Weak Subtopics -->
+            {% if weak_items %}
+            <div class="col-lg-6 reveal delay-1">
+                <div class="analysis-card card p-4 h-100 weak-card">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <div class="analysis-icon" style="background:rgba(248,113,113,0.12);color:#f87171;">
+                            <i class="bi bi-exclamation-circle-fill"></i>
+                        </div>
+                        <div>
+                            <h5 class="mb-0 fw-bold" style="color:#f87171;">Needs Review</h5>
+                            <small class="text-muted">{{ weak_items|length }} incorrect</small>
+                        </div>
+                    </div>
+                    <div class="subtopic-list">
+                        {% for item in weak_items %}
+                        <div class="subtopic-item weak-item reveal" style="transition-delay: {{ forloop.counter0 }}0ms;">
+                            <div class="subtopic-badge weak-badge">
+                                <i class="bi bi-x-lg me-1"></i>{{ item.subtopic }}
+                            </div>
+                            <div class="subtopic-q">{{ item.question }}</div>
+                            {% if item.user_answer %}
+                            <div class="subtopic-your-answer">
+                                <i class="bi bi-person me-1"></i>You answered: <em>{{ item.user_answer }}</em>
+                            </div>
+                            {% endif %}
+                            <div class="subtopic-a correct-a">
+                                <i class="bi bi-lightbulb me-1"></i>Correct: {{ item.correct_answer }}
+                            </div>
+                            {% if item.ai_feedback %}
+                            <div class="ai-feedback-note ai-wrong-note">
+                                <i class="bi bi-robot me-1"></i>{{ item.ai_feedback }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+
+<!-- Confetti canvas -->
+<canvas id="confetti-canvas" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:999;"></canvas>
+
+<style>
+/* Results card */
+.results-card {
+    animation: popIn 0.7s cubic-bezier(.4,0,.2,1) both;
+    background: linear-gradient(145deg, rgba(15,23,42,0.97), rgba(17,24,39,0.93)) !important;
+    border: 1px solid rgba(148,163,184,0.15) !important;
+    position: relative; overflow: hidden;
+}
+.results-card::before {
+    content: '';
+    position: absolute; top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(ellipse at 30% 30%, rgba(96,165,250,0.05) 0%, transparent 55%);
+    pointer-events: none;
+}
+
+/* Big SVG ring */
+.score-ring-wrap { position: relative; width: 160px; height: 160px; }
+.big-ring {
+    width: 160px; height: 160px;
+    transform: rotate(-90deg);
+    filter: drop-shadow(0 0 16px rgba(96,165,250,0.35));
+}
+.big-ring-bg { fill: none; stroke: rgba(255,255,255,0.06); stroke-width: 8; }
+.big-ring-fill {
+    fill: none; stroke-width: 8; stroke-linecap: round;
+    stroke-dasharray: 314.16; stroke-dashoffset: 314.16;
+    transition: stroke-dashoffset 1.8s cubic-bezier(.4,0,.2,1) 0.4s;
+}
+.big-ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.big-score {
+    font-family: 'Space Grotesk', sans-serif; font-size: 2.6rem; font-weight: 800; line-height: 1; color: var(--text);
+}
+.big-score::after { content: '%'; font-size: 1.2rem; vertical-align: super; margin-left: 1px; }
+.big-score-label { font-size: 0.72rem; color: var(--muted); font-weight: 500; letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+
+/* Feedback badges */
+.feedback-badge { display: inline-flex; align-items: center; padding: 0.5rem 1.2rem; border-radius: 999px; font-weight: 600; font-size: 0.9rem; animation: bounceIn 0.6s cubic-bezier(.4,0,.2,1) 1.2s both; }
+.feedback-excellent { background: rgba(52,211,153,0.15); color: #34d399; border: 1px solid rgba(52,211,153,0.3); }
+.feedback-good { background: rgba(96,165,250,0.15); color: var(--accent); border: 1px solid rgba(96,165,250,0.3); }
+.feedback-okay { background: rgba(251,191,36,0.15); color: #fbbf24; border: 1px solid rgba(251,191,36,0.3); }
+.feedback-low { background: rgba(248,113,113,0.15); color: #f87171; border: 1px solid rgba(248,113,113,0.3); }
+
+/* Analysis cards */
+.analysis-card {
+    animation: fadeInUp 0.6s cubic-bezier(.4,0,.2,1) 0.3s both;
+}
+.strong-card { border-color: rgba(52,211,153,0.15) !important; }
+.weak-card   { border-color: rgba(248,113,113,0.15) !important; }
+
+.analysis-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+    flex-shrink: 0;
+}
+
+.subtopic-list { display: flex; flex-direction: column; gap: 0.75rem; }
+
+.subtopic-item {
+    background: rgba(255,255,255,0.03);
+    border-radius: 0.875rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid rgba(255,255,255,0.05);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.subtopic-item:hover { transform: translateX(4px); }
+.strong-item { border-left: 3px solid rgba(52,211,153,0.4) !important; }
+.weak-item   { border-left: 3px solid rgba(248,113,113,0.4) !important; }
+
+.subtopic-badge {
+    display: inline-flex; align-items: center;
+    padding: 0.22rem 0.6rem; border-radius: 999px;
+    font-size: 0.72rem; font-weight: 700;
+    margin-bottom: 0.4rem;
+}
+.strong-badge { background: rgba(52,211,153,0.12); color: #34d399; border: 1px solid rgba(52,211,153,0.2); }
+.weak-badge   { background: rgba(248,113,113,0.12); color: #f87171; border: 1px solid rgba(248,113,113,0.2); }
+
+.subtopic-q { font-size: 0.88rem; font-weight: 600; color: var(--text); margin-bottom: 0.3rem; }
+
+.subtopic-your-answer { font-size: 0.78rem; color: #f87171; margin-bottom: 0.2rem; opacity: 0.85; }
+
+.correct-a { font-size: 0.82rem; color: #34d399; display: flex; align-items: flex-start; gap: 4px; }
+
+/* AI feedback note */
+.ai-feedback-note {
+    font-size: 0.75rem;
+    margin-top: 0.4rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-style: italic;
+}
+.ai-correct-note {
+    background: rgba(52,211,153,0.08);
+    color: rgba(52,211,153,0.8);
+    border: 1px solid rgba(52,211,153,0.15);
+}
+.ai-wrong-note {
+    background: rgba(251,191,36,0.08);
+    color: #fbbf24;
+    border: 1px solid rgba(251,191,36,0.15);
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* Animate SVG ring */
+(function () {
+    const ring = document.querySelector('.big-ring-fill');
+    if (!ring) return;
+    const pct = parseFloat(ring.dataset.pct) || 0;
+    requestAnimationFrame(() => {
+        ring.style.strokeDashoffset = 314.16 - (pct / 100) * 314.16;
+    });
+})();
+
+/* Count-up */
+(function () {
+    const el = document.getElementById('score-counter');
+    if (!el) return;
+    const target = parseInt(el.dataset.target, 10) || 0;
+    const duration = 1600;
+    const start = performance.now();
+    (function tick(now) {
+        const p = Math.min((now - start) / duration, 1);
+        el.textContent = Math.round((1 - Math.pow(1 - p, 3)) * target);
+        if (p < 1) requestAnimationFrame(tick);
+    })(start);
+})();
+
+/* Confetti for score >= 70 */
+{% if latest_score and latest_score.score >= 70 %}
+(function () {
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const colors = ['#60a5fa','#818cf8','#a78bfa','#34d399','#fbbf24','#f472b6','#fff'];
+    const particles = Array.from({ length: 180 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -10 - Math.random() * 300,
+        r: 4 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        speed: 2 + Math.random() * 4,
+        spin: (Math.random() - 0.5) * 0.2,
+        angle: Math.random() * Math.PI * 2,
+        wobble: Math.random() * Math.PI * 2,
+        wobbleSpeed: 0.05 + Math.random() * 0.1,
+        alpha: 1,
+        shape: Math.random() > 0.5 ? 'rect' : 'circle',
+    }));
+    let frame = 0;
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = false;
+        particles.forEach(p => {
+            if (p.y > canvas.height + 20) return;
+            alive = true;
+            p.y += p.speed; p.wobble += p.wobbleSpeed;
+            p.angle += p.spin; p.x += Math.sin(p.wobble) * 1.5;
+            if (p.y > canvas.height * 0.65) p.alpha = Math.max(0, p.alpha - 0.012);
+            ctx.save(); ctx.globalAlpha = p.alpha;
+            ctx.translate(p.x, p.y); ctx.rotate(p.angle);
+            ctx.fillStyle = p.color;
+            if (p.shape === 'rect') ctx.fillRect(-p.r/2, -p.r*1.5, p.r, p.r*3);
+            else { ctx.beginPath(); ctx.arc(0,0,p.r,0,Math.PI*2); ctx.fill(); }
+            ctx.restore();
+        });
+        if (frame < 240 || alive) { frame++; requestAnimationFrame(draw); }
+    }
+    setTimeout(draw, 500);
+    window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
+})();
+{% endif %}
+
+/* Scroll reveal */
+(function () {
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); }});
+    }, { threshold: 0.08 });
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,278 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="hero-panel p-4 p-lg-5 mb-5" id="hero-tilt">
+    <div class="py-4 py-lg-5 position-relative" style="z-index:1;">
+        <span class="soft-pill mb-3">
+            <i class="bi bi-stars me-2"></i>Smart learning made simple
+        </span>
+        <h1 class="display-4 fw-bold mt-3 mb-3" id="hero-title">
+            Welcome to <span class="hero-gradient-text">AI Study</span><br>
+            <span class="hero-gradient-text">Assistant</span>
+        </h1>
+        <p class="fs-5 mb-4 hero-sub" style="max-width:560px; color: rgba(255,255,255,0.8);">
+            Study smarter with flashcards, quick quizzes, and score tracking for every topic.
+        </p>
+        {% if user.is_authenticated %}
+            <a class="btn btn-light btn-lg hero-cta fw-semibold" href="{% url 'dashboard' %}">
+                <i class="bi bi-speedometer2 me-2"></i>Go to Dashboard
+            </a>
+        {% else %}
+            <a class="btn btn-light btn-lg hero-cta fw-semibold" href="{% url 'signup' %}">
+                <i class="bi bi-person-plus me-2"></i>Get Started Free
+            </a>
+        {% endif %}
+    </div>
+
+    <!-- Floating decorative orbs -->
+    <div class="hero-orb hero-orb-1"></div>
+    <div class="hero-orb hero-orb-2"></div>
+    <div class="hero-orb hero-orb-3"></div>
+</div>
+
+<!-- Feature Stat Cards -->
+<div class="row g-4 mb-5">
+    <div class="col-md-4 reveal delay-1">
+        <div class="stat-card card p-4 text-center h-100">
+            <div class="stat-icon mb-3">
+                <i class="bi bi-lightning-charge-fill"></i>
+            </div>
+            <div class="stat-num" data-target="500">0</div>
+            <div class="stat-label">Flashcards Generated</div>
+        </div>
+    </div>
+    <div class="col-md-4 reveal delay-2">
+        <div class="stat-card card p-4 text-center h-100">
+            <div class="stat-icon mb-3" style="--icon-color: #818cf8;">
+                <i class="bi bi-journal-text"></i>
+            </div>
+            <div class="stat-num" data-target="200">0</div>
+            <div class="stat-label">Quizzes Taken</div>
+        </div>
+    </div>
+    <div class="col-md-4 reveal delay-3">
+        <div class="stat-card card p-4 text-center h-100">
+            <div class="stat-icon mb-3" style="--icon-color: #34d399;">
+                <i class="bi bi-trophy-fill"></i>
+            </div>
+            <div class="stat-num" data-target="150">0</div>
+            <div class="stat-label">Topics Mastered</div>
+        </div>
+    </div>
+</div>
+
+<!-- Feature Highlight Row -->
+<div class="row g-4">
+    <div class="col-lg-4 reveal delay-1">
+        <div class="feature-card card p-4 h-100">
+            <div class="feature-icon mb-3">
+                <i class="bi bi-card-list"></i>
+            </div>
+            <h5 class="mb-2">Smart Flashcards</h5>
+            <p class="text-muted mb-0" style="font-size:0.9rem;">AI-generated question and answer cards tailored to any topic you choose.</p>
+        </div>
+    </div>
+    <div class="col-lg-4 reveal delay-2">
+        <div class="feature-card card p-4 h-100">
+            <div class="feature-icon mb-3" style="--icon-color:#818cf8; --icon-bg: rgba(129,140,248,0.12);">
+                <i class="bi bi-puzzle-fill"></i>
+            </div>
+            <h5 class="mb-2">Interactive Quizzes</h5>
+            <p class="text-muted mb-0" style="font-size:0.9rem;">Test your knowledge with dynamic quizzes and instant scoring feedback.</p>
+        </div>
+    </div>
+    <div class="col-lg-4 reveal delay-3">
+        <div class="feature-card card p-4 h-100">
+            <div class="feature-icon mb-3" style="--icon-color:#34d399; --icon-bg: rgba(52,211,153,0.12);">
+                <i class="bi bi-bar-chart-line-fill"></i>
+            </div>
+            <h5 class="mb-2">Progress Tracking</h5>
+            <p class="text-muted mb-0" style="font-size:0.9rem;">Monitor your scores and learning journey with a beautiful dashboard.</p>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Hero gradient text */
+.hero-gradient-text {
+    background: linear-gradient(90deg, #93c5fd, #c4b5fd, #a5f3fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* Hero CTA */
+.hero-cta {
+    color: #1e3a8a !important;
+    font-weight: 700;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 8px 32px rgba(255,255,255,0.25);
+}
+
+.hero-cta:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 16px 40px rgba(255,255,255,0.3);
+}
+
+/* Floating orbs */
+.hero-orb {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    filter: blur(40px);
+}
+
+.hero-orb-1 {
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(99,102,241,0.35) 0%, transparent 70%);
+    bottom: -100px; right: 5%;
+    animation: floatY 7s ease-in-out infinite;
+}
+
+.hero-orb-2 {
+    width: 180px; height: 180px;
+    background: radial-gradient(circle, rgba(167,139,250,0.3) 0%, transparent 70%);
+    top: 10%; right: 20%;
+    animation: floatY 5s ease-in-out infinite 1s;
+}
+
+.hero-orb-3 {
+    width: 120px; height: 120px;
+    background: radial-gradient(circle, rgba(52,211,153,0.25) 0%, transparent 70%);
+    top: 30%; left: 5%;
+    animation: floatY 9s ease-in-out infinite 2s;
+}
+
+/* Stat cards */
+.stat-card {
+    background: linear-gradient(145deg, rgba(15,23,42,0.95), rgba(17,24,39,0.9)) !important;
+    transition: transform 0.4s cubic-bezier(.4,0,.2,1), box-shadow 0.4s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-8px) rotateX(4deg);
+    box-shadow: 0 28px 60px rgba(0,0,0,0.5), 0 0 40px rgba(96,165,250,0.1);
+}
+
+.stat-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px; height: 56px;
+    border-radius: 16px;
+    background: var(--icon-bg, rgba(96,165,250,0.12));
+    color: var(--icon-color, #60a5fa);
+    font-size: 1.5rem;
+    animation: glowPulse 3s ease-in-out infinite;
+}
+
+.stat-num {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 2.5rem;
+    font-weight: 800;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+    margin-bottom: 0.35rem;
+    animation: countUp 0.6s ease both;
+}
+
+.stat-label {
+    font-size: 0.85rem;
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: 0.3px;
+}
+
+/* Feature cards */
+.feature-card {
+    transition: transform 0.4s cubic-bezier(.4,0,.2,1), box-shadow 0.4s ease;
+}
+
+.feature-card:hover {
+    transform: translateY(-6px) scale(1.01);
+}
+
+.feature-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px; height: 52px;
+    border-radius: 14px;
+    background: var(--icon-bg, rgba(96,165,250,0.12));
+    color: var(--icon-color, #60a5fa);
+    font-size: 1.4rem;
+}
+</style>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* 3D Tilt Effect on Hero */
+(function () {
+    const hero = document.getElementById('hero-tilt');
+    if (!hero) return;
+
+    hero.addEventListener('mousemove', (e) => {
+        const rect = hero.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = (e.clientX - cx) / rect.width;
+        const dy = (e.clientY - cy) / rect.height;
+        hero.style.transform = `perspective(800px) rotateY(${dx * 8}deg) rotateX(${-dy * 5}deg) scale(1.01)`;
+    });
+
+    hero.addEventListener('mouseleave', () => {
+        hero.style.transform = 'perspective(800px) rotateY(0deg) rotateX(0deg) scale(1)';
+        hero.style.transition = 'transform 0.6s cubic-bezier(.4,0,.2,1)';
+    });
+
+    hero.addEventListener('mouseenter', () => {
+        hero.style.transition = 'transform 0.1s ease';
+    });
+})();
+
+/* Count-Up Animation */
+(function () {
+    const nums = document.querySelectorAll('.stat-num');
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            const el = entry.target;
+            const target = parseInt(el.dataset.target, 10);
+            const duration = 1400;
+            const startTime = performance.now();
+            function tick(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const ease = 1 - Math.pow(1 - progress, 3);
+                el.textContent = Math.round(ease * target) + '+';
+                if (progress < 1) requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+            observer.unobserve(el);
+        });
+    }, { threshold: 0.5 });
+
+    nums.forEach(el => observer.observe(el));
+})();
+
+/* Scroll Reveal */
+(function () {
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('visible');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,325 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- Header -->
+<div class="d-flex justify-content-between align-items-center mb-5 reveal">
+    <div>
+        <span class="soft-pill"><i class="bi bi-columns-gap me-2"></i>Your learning hub</span>
+        <h2 class="mt-3 mb-0 fw-bold">
+            <i class="bi bi-speedometer2 me-2" style="color:var(--accent);"></i>Dashboard
+        </h2>
+    </div>
+    <a href="{% url 'topic_search' %}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-2"></i>New Topic
+    </a>
+</div>
+
+<!-- Summary Stats Row -->
+<div class="row g-3 mb-5">
+    <div class="col-sm-4 reveal delay-1">
+        <div class="mini-stat-card card p-3 text-center">
+            <div class="mini-stat-icon"><i class="bi bi-collection-fill"></i></div>
+            <div class="mini-stat-num" data-target="{{ topics|length }}">0</div>
+            <div class="mini-stat-label">Topics</div>
+        </div>
+    </div>
+    <div class="col-sm-4 reveal delay-2">
+        <div class="mini-stat-card card p-3 text-center">
+            <div class="mini-stat-icon" style="--icon-c:#818cf8;--icon-bg:rgba(129,140,248,0.12);">
+                <i class="bi bi-journal-text"></i>
+            </div>
+            <div class="mini-stat-num" data-target="{{ recent_scores|length }}">0</div>
+            <div class="mini-stat-label">Scores Recorded</div>
+        </div>
+    </div>
+    <div class="col-sm-4 reveal delay-3">
+        <div class="mini-stat-card card p-3 text-center">
+            <div class="mini-stat-icon" style="--icon-c:#34d399;--icon-bg:rgba(52,211,153,0.12);">
+                <i class="bi bi-award-fill"></i>
+            </div>
+            <div class="mini-stat-num" style="color: var(--success);" id="avg-score">—</div>
+            <div class="mini-stat-label">Avg Score</div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Grid -->
+<div class="row g-4">
+    <!-- Topics Column -->
+    <div class="col-lg-8">
+        <div class="card border-gradient h-100">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h4 class="mb-0">
+                        <i class="bi bi-collection me-2" style="color:var(--accent);"></i>Study Topics
+                    </h4>
+                    <span class="text-muted" style="font-size:0.82rem;">Pick a topic to continue</span>
+                </div>
+
+                <ul class="list-group list-group-flush topic-list" id="topic-list">
+                    {% for topic in topics %}
+                    <li class="list-group-item px-3 py-3 topic-item reveal" style="transition-delay: {{ forloop.counter0 }}00ms;">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                            <div class="d-flex align-items-start gap-3">
+                                <div class="topic-num">{{ forloop.counter }}</div>
+                                <div>
+                                    <strong class="topic-name">{{ topic.name }}</strong>
+                                    <div class="text-muted mt-1" style="font-size:0.83rem;">{{ topic.description }}</div>
+                                </div>
+                            </div>
+                            <div class="d-flex gap-2 flex-shrink-0">
+                                <a class="btn btn-sm btn-outline-primary" href="{% url 'flashcards' topic.id %}">
+                                    <i class="bi bi-card-list me-1"></i>Flashcards
+                                </a>
+                                <a class="btn btn-sm btn-outline-success" href="{% url 'quiz' topic.id %}">
+                                    <i class="bi bi-journal-text me-1"></i>Quiz
+                                </a>
+                            </div>
+                        </div>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item px-3 py-4 text-center">
+                        <div style="font-size:2.5rem; margin-bottom: 0.75rem;">📖</div>
+                        <p class="text-muted mb-2">No topics yet.</p>
+                        <a href="{% url 'topic_search' %}" class="btn btn-primary btn-sm">
+                            <i class="bi bi-plus-lg me-1"></i>Add a Topic
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scores Column -->
+    <div class="col-lg-4">
+        <div class="card glass h-100">
+            <div class="card-body p-4">
+                <h4 class="mb-4">
+                    <i class="bi bi-trophy me-2" style="color: #fbbf24;"></i>Recent Scores
+                </h4>
+
+                {% for score in recent_scores %}
+                <div class="score-row reveal" style="transition-delay: {{ forloop.counter0 }}00ms;">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <span class="score-topic-name">{{ score.topic.name }}</span>
+                        <!-- SVG Ring -->
+                        <div class="score-ring-wrap">
+                            <svg class="score-ring" viewBox="0 0 40 40">
+                                <circle class="ring-bg" cx="20" cy="20" r="15"/>
+                                <circle class="ring-fill" cx="20" cy="20" r="15"
+                                    data-pct="{{ score.score }}"
+                                    style="stroke: {% if score.score >= 70 %}#34d399{% elif score.score >= 40 %}#fbbf24{% else %}#f87171{% endif %};"/>
+                            </svg>
+                            <span class="ring-label" style="color: {% if score.score >= 70 %}#34d399{% elif score.score >= 40 %}#fbbf24{% else %}#f87171{% endif %};">
+                                {{ score.score }}%
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-4">
+                    <div style="font-size:2rem; margin-bottom:0.5rem;">🏅</div>
+                    <p class="text-muted" style="font-size:0.88rem;">Take a quiz to see your scores here.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Mini stat cards */
+.mini-stat-card {
+    transition: transform 0.35s cubic-bezier(.4,0,.2,1), box-shadow 0.35s ease;
+}
+.mini-stat-card:hover {
+    transform: translateY(-6px) rotateX(4deg);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 24px rgba(96,165,250,0.1);
+}
+
+.mini-stat-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    background: var(--icon-bg, rgba(96,165,250,0.12));
+    color: var(--icon-c, #60a5fa);
+    font-size: 1.25rem;
+    margin: 0 auto 0.6rem;
+    animation: glowPulse 3s ease-in-out infinite;
+}
+
+.mini-stat-num {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.9rem;
+    font-weight: 800;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+    margin-bottom: 0.25rem;
+}
+
+.mini-stat-label {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 500;
+}
+
+/* Topic list items */
+.topic-item {
+    transition: background 0.2s ease, transform 0.3s cubic-bezier(.4,0,.2,1), box-shadow 0.3s ease !important;
+}
+
+.topic-item:hover {
+    background: rgba(96,165,250,0.07) !important;
+    transform: translateX(6px) !important;
+    box-shadow: -4px 0 0 var(--accent) inset !important;
+}
+
+.topic-num {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px; height: 32px;
+    min-width: 32px;
+    border-radius: 50%;
+    background: rgba(96,165,250,0.12);
+    color: var(--accent);
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-top: 2px;
+}
+
+.topic-name {
+    font-size: 0.97rem;
+    color: var(--text);
+}
+
+/* Score rings */
+.score-row {
+    margin-bottom: 1.25rem;
+}
+
+.score-topic-name {
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--text);
+    flex: 1;
+    margin-right: 0.75rem;
+}
+
+.score-ring-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px; height: 56px;
+    flex-shrink: 0;
+}
+
+.score-ring {
+    width: 56px; height: 56px;
+    transform: rotate(-90deg);
+}
+
+.ring-bg {
+    fill: none;
+    stroke: rgba(255,255,255,0.07);
+    stroke-width: 3;
+}
+
+.ring-fill {
+    fill: none;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 94.25;
+    stroke-dashoffset: 94.25;
+    transition: stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1) 0.3s;
+}
+
+.ring-label {
+    position: absolute;
+    font-size: 0.65rem;
+    font-weight: 700;
+    font-family: 'Space Grotesk', sans-serif;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* Animate SVG score rings */
+(function () {
+    const rings = document.querySelectorAll('.ring-fill');
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            const ring = entry.target;
+            const pct = parseFloat(ring.dataset.pct) || 0;
+            const circumference = 94.25;
+            const offset = circumference - (pct / 100) * circumference;
+            ring.style.strokeDashoffset = offset;
+            observer.unobserve(ring);
+        });
+    }, { threshold: 0.3 });
+    rings.forEach(r => observer.observe(r));
+})();
+
+/* Count-up for mini stats */
+(function () {
+    const nums = document.querySelectorAll('.mini-stat-num[data-target]');
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            const el = entry.target;
+            const target = parseInt(el.dataset.target, 10) || 0;
+            const duration = 1000;
+            const start = performance.now();
+            (function tick(now) {
+                const p = Math.min((now - start) / duration, 1);
+                el.textContent = Math.round((1 - Math.pow(1 - p, 3)) * target);
+                if (p < 1) requestAnimationFrame(tick);
+            })(start);
+            observer.unobserve(el);
+        });
+    }, { threshold: 0.5 });
+    nums.forEach(el => observer.observe(el));
+})();
+
+/* Average score */
+(function () {
+    const rings = document.querySelectorAll('.ring-fill');
+    if (!rings.length) return;
+    let total = 0;
+    rings.forEach(r => total += parseFloat(r.dataset.pct) || 0);
+    const avg = Math.round(total / rings.length);
+    const el = document.getElementById('avg-score');
+    if (el) {
+        el.textContent = avg + '%';
+        el.style.background = avg >= 70 ? 'linear-gradient(90deg,#34d399,#10b981)'
+            : avg >= 40 ? 'linear-gradient(90deg,#fbbf24,#f59e0b)'
+            : 'linear-gradient(90deg,#f87171,#ef4444)';
+        el.style.webkitBackgroundClip = 'text';
+        el.style.webkitTextFillColor = 'transparent';
+        el.style.backgroundClip = 'text';
+    }
+})();
+
+/* Scroll reveal */
+(function () {
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('visible');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.06 });
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+})();
+</script>
+{% endblock %}

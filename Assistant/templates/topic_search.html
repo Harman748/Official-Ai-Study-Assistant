@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="search-card card p-4 p-lg-5 position-relative overflow-hidden reveal">
+
+            <!-- Animated dot grid -->
+            <div class="search-grid-bg"></div>
+
+            <!-- AI pulse indicator -->
+            <div class="ai-pulse-wrap mb-4">
+                <div class="ai-pulse-ring"></div>
+                <div class="ai-pulse-dot">
+                    <i class="bi bi-cpu-fill"></i>
+                </div>
+                <span class="ai-label ms-3">AI-Powered Topic Engine</span>
+            </div>
+
+            <span class="soft-pill mb-3">
+                <i class="bi bi-search-heart me-2"></i>Discover topics
+            </span>
+            <h2 class="mt-3 mb-2 fw-bold">
+                <i class="bi bi-binoculars me-2" style="color:var(--accent);"></i>Topic Search
+            </h2>
+            <p class="text-muted mb-4">
+                Enter any subject — our AI will instantly generate <strong style="color:var(--accent);">10 flashcard notes</strong>
+                and <strong style="color:var(--accent-2);">10 quiz questions</strong> for you.
+            </p>
+
+            {% if error %}
+            <div class="alert-error mb-4">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                {{ error }}
+            </div>
+            {% endif %}
+
+            <form method="post" id="topic-form">
+                {% csrf_token %}
+                <div class="floating-label-wrap mb-4">
+                    <input type="text"
+                           class="form-control topic-input"
+                           id="topic"
+                           name="topic"
+                           placeholder=" "
+                           autocomplete="off"
+                           required
+                           {% if error %}autofocus{% endif %}>
+                    <label for="topic" class="floating-label">e.g. Python Basics, Photosynthesis, World War II…</label>
+                    <div class="scan-line"></div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg w-100 submit-ai-btn" id="submit-btn">
+                    <span class="btn-text">
+                        <i class="bi bi-stars me-2"></i>Generate with AI
+                    </span>
+                    <span class="btn-loading d-none">
+                        <span class="ai-spinner me-2"></span>Generating content…
+                    </span>
+                </button>
+            </form>
+
+            <!-- What AI generates -->
+            <div class="what-row row g-3 mt-4">
+                <div class="col-sm-4 reveal delay-1">
+                    <div class="hint-chip">
+                        <i class="bi bi-card-list me-2" style="color:var(--accent);"></i>
+                        <div>
+                            <div class="hint-title">10 Flashcards</div>
+                            <div class="hint-sub">Rich study notes</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-4 reveal delay-2">
+                    <div class="hint-chip">
+                        <i class="bi bi-puzzle me-2" style="color:var(--accent-2);"></i>
+                        <div>
+                            <div class="hint-title">10 Questions</div>
+                            <div class="hint-sub">Quiz & self-test</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-4 reveal delay-3">
+                    <div class="hint-chip">
+                        <i class="bi bi-graph-up me-2" style="color:var(--success);"></i>
+                        <div>
+                            <div class="hint-title">Score Analysis</div>
+                            <div class="hint-sub">Weak/strong topics</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.search-card { animation: popIn 0.6s cubic-bezier(.4,0,.2,1) both; }
+
+.search-grid-bg {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image: radial-gradient(circle, rgba(96,165,250,0.12) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: radial-gradient(ellipse at center, rgba(0,0,0,0.5) 0%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse at center, rgba(0,0,0,0.5) 0%, transparent 75%);
+    animation: gridDrift 12s linear infinite;
+}
+@keyframes gridDrift { 0% { background-position: 0 0; } 100% { background-position: 28px 28px; } }
+
+.ai-pulse-wrap { display: flex; align-items: center; position: relative; z-index: 1; }
+.ai-pulse-ring {
+    position: absolute; width: 44px; height: 44px; border-radius: 50%;
+    border: 2px solid rgba(96,165,250,0.5);
+    animation: aiRingPulse 1.8s ease-out infinite;
+}
+@keyframes aiRingPulse { 0% { transform: scale(0.85); opacity: 1; } 100% { transform: scale(1.7); opacity: 0; } }
+.ai-pulse-dot {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 1rem;
+    box-shadow: 0 0 16px rgba(96,165,250,0.45);
+    animation: glowPulse 2.5s ease-in-out infinite; z-index: 1;
+}
+.ai-label { font-size: 0.82rem; font-weight: 600; color: var(--accent); letter-spacing: 0.4px; z-index: 1; }
+
+/* Floating label */
+.floating-label-wrap { position: relative; }
+.topic-input { padding-top: 1.4rem !important; padding-bottom: 0.6rem !important; font-size: 1rem; height: 62px; border-radius: 1rem !important; position: relative; z-index: 1; }
+.floating-label { position: absolute; top: 50%; left: 1rem; transform: translateY(-50%); color: #64748b; font-size: 0.95rem; transition: all 0.3s cubic-bezier(.4,0,.2,1); pointer-events: none; z-index: 2; }
+.topic-input:focus + .floating-label,
+.topic-input:not(:placeholder-shown) + .floating-label { top: 14px; font-size: 0.72rem; color: var(--accent); transform: translateY(0); letter-spacing: 0.3px; }
+.scan-line { position: absolute; bottom: 0; left: 1rem; width: 0; height: 2px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 999px; transition: width 0.4s cubic-bezier(.4,0,.2,1); z-index: 2; }
+.topic-input:focus ~ .scan-line { width: calc(100% - 2rem); }
+
+/* Submit button */
+.submit-ai-btn { height: 54px; font-size: 1rem; border-radius: 1rem !important; }
+.submit-ai-btn.loading { pointer-events: none; opacity: 0.85; }
+.ai-spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: rotateSlow 0.7s linear infinite; }
+
+/* Error alert */
+.alert-error {
+    display: flex; align-items: flex-start; gap: 0.5rem;
+    padding: 0.9rem 1.2rem; border-radius: 0.875rem;
+    background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.25);
+    color: #f87171; font-size: 0.88rem; line-height: 1.5;
+    animation: slideDown 0.4s cubic-bezier(.4,0,.2,1) both;
+}
+
+/* Hint chips */
+.hint-chip { display: flex; align-items: center; gap: 0.6rem; padding: 0.65rem 0.85rem; border-radius: 0.875rem; background: rgba(255,255,255,0.03); border: 1px solid var(--border); transition: background 0.2s ease, transform 0.2s ease; }
+.hint-chip:hover { background: rgba(96,165,250,0.07); transform: translateY(-2px); }
+.hint-chip i { font-size: 1.3rem; flex-shrink: 0; }
+.hint-title { font-size: 0.85rem; font-weight: 600; color: var(--text); }
+.hint-sub { font-size: 0.75rem; color: var(--muted); }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const form    = document.getElementById('topic-form');
+    const btn     = document.getElementById('submit-btn');
+    if (!form || !btn) return;
+    form.addEventListener('submit', () => {
+        const text    = btn.querySelector('.btn-text');
+        const loading = btn.querySelector('.btn-loading');
+        if (text && loading) {
+            text.classList.add('d-none');
+            loading.classList.remove('d-none');
+            btn.classList.add('loading');
+        }
+    });
+})();
+
+(function () {
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); }});
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+})();
+</script>
+{% endblock %}
